@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: trmnl-ns-departures-config
+  namespace: trmnl
+data:
+  STATIONS: "Utrecht Zuilen,Amsterdam Zuid,Amsterdam Bijlmer ArenA,Utrecht Centraal"
+  MAX_JOURNEYS: "4"

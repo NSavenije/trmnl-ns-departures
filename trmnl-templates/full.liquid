@@ -1,0 +1,31 @@
+<div class="title_bar">
+  <span class="title">Vertrektijden</span>
+  <span class="instance">{{ generated_at }}</span>
+</div>
+<div class="layout layout--row">
+  <div class="columns">
+    {% for station in stations %}
+    <div class="column">
+      <div class="item item--emphasis-2">
+        <div class="content">
+          <span class="title title--small">{{ station.name }}</span>
+          {% for dep in station.departures limit: 4 %}
+          <div class="flex gap--small">
+            <span class="label label--small{% if dep.cancelled %} label--underline{% endif %}">{{ dep.time }}</span>
+            <span class="description">
+              {{ dep.category }} &rarr; {{ dep.destination }}
+              {% if dep.track != "" %} &middot; spoor {{ dep.track }}{% endif %}
+              {% if dep.delay > 0 %} &middot; +{{ dep.delay }}m{% endif %}
+              {% if dep.cancelled %} &middot; VERVALLEN{% endif %}
+            </span>
+          </div>
+          {% endfor %}
+          {% if station.departures.size == 0 %}
+          <span class="description">Geen vertrekdata</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>

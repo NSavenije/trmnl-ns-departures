@@ -1,0 +1,28 @@
+# Not synced by Argo CD itself (deliberately outside k8s/, the path this
+# Application watches) - apply it once directly:
+#   kubectl apply -f argocd/trmnl-ns-departures-application.yaml
+# Matches how aoc-leaderboard and the platform's other prod Applications are
+# bootstrapped: a plain Application CR, not yet discovered through an
+# ApplicationSet/app-of-apps layer.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: trmnl-ns-departures
+  namespace: argocd
+spec:
+  project: default
+  source:
+    # Forgejo pull-mirror of github.com/NSavenije/trmnl-ns-departures (source
+    # of truth stays on GitHub); ArgoCD only needs read access to this mirror.
+    repoURL: https://git.noudsavenije.nl/homelab/trmnl-ns-departures.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: trmnl
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

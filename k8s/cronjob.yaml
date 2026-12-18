@@ -1,0 +1,37 @@
+# Runs every 10 minutes. TRMNL's free-tier webhook limit is 12 POSTs/hour
+# (one every 5 min); 10-minute spacing leaves margin. If you have TRMNL+
+# (30/hour) you can safely drop this to */5.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: trmnl-ns-departures
+  namespace: trmnl
+spec:
+  schedule: "*/10 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 60
+      template:
+        spec:
+          restartPolicy: Never
+          imagePullSecrets:
+            - name: forgejo-registry
+          containers:
+            - name: trmnl-ns-departures
+              image: git.noudsavenije.nl/homelab/trmnl-ns-departures:latest
+              envFrom:
+                - configMapRef:
+                    name: trmnl-ns-departures-config
+                - secretRef:
+                    name: trmnl-secrets
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi

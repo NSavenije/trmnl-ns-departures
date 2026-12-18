@@ -1,0 +1,19 @@
+<div class="title_bar">
+  <span class="title">{{ stations[0].name }}</span>
+  <span class="instance">{{ generated_at }}</span>
+</div>
+<div class="layout">
+  <div class="item">
+    <div class="content">
+      {% for dep in stations[0].departures limit: 3 %}
+      <div class="flex gap--small">
+        <span class="label label--small{% if dep.cancelled %} label--underline{% endif %}">{{ dep.time }}</span>
+        <span class="description">
+          &rarr; {{ dep.destination }}
+          {% if dep.delay > 0 %} &middot; +{{ dep.delay }}m{% endif %}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
