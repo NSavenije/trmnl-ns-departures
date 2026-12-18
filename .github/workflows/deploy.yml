@@ -1,0 +1,57 @@
+# Builds the image and pushes it to the Forgejo registry (git.noudsavenije.nl).
+# The Kubernetes CronJob (see k8s/) always pulls ":latest", so this is the
+# whole deploy - no further step touches the cluster. The manifests
+# themselves are applied by Argo CD (see argocd/), synced from the Forgejo
+# pull-mirror of this repo.
+name: deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - "aggregator/**"
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aggregator
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node --check index.js
+
+  build-and-push:
+    needs: check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aggregator
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to the Forgejo registry
+        env:
+          REGISTRY_USERNAME: ${{ secrets.FORGEJO_PACKAGE_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+        run: echo "$REGISTRY_PASSWORD" | docker login git.noudsavenije.nl -u "$REGISTRY_USERNAME" --password-stdin
+
+      - name: Build and push image (linux/amd64)
+        run: |
+          IMAGE=git.noudsavenije.nl/homelab/trmnl-ns-departures
+          TAG="${GITHUB_SHA::12}"
+          docker build --platform linux/amd64 \
+            --label "org.opencontainers.image.revision=${GITHUB_SHA}" \
+            -t "$IMAGE:$TAG" -t "$IMAGE:latest" .
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
